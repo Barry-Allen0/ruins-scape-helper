@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruins Scapes: Bond & Balanced Quest Helper</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS — RuneLite Dark Stone & Gold Aesthetic
+       ===================================================================== */
+    :root {
+      --bg-obsidian: #0f0e0d;
+      --bg-stone: #1a1816;
+      --bg-stone-elevated: #23201d;
+      --bg-stone-hover: #2c2824;
+      --bg-input: #141210;
+      --border-stone: #3a342e;
+      --border-gold: #8c6d2c;
+      --gold-primary: #d4a64a;
+      --gold-bright: #f2cb73;
+      --gold-dim: #9c7a36;
+      --text-primary: #efe8d8;
+      --text-secondary: #b9ae99;
+      --text-muted: #857b69;
+      --status-done: #4ade80;
+      --status-done-bg: rgba(74, 222, 128, 0.14);
+      --status-ready: #38bdf8;
+      --status-ready-bg: rgba(56, 189, 248, 0.14);
+      --status-train: #fb923c;
+      --status-train-bg: rgba(251, 146, 60, 0.15);
+      --status-optional: #c084fc;
+      --status-optional-bg: rgba(192, 132, 252, 0.14);
+      --danger: #f87171;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-card: 0 6px 18px rgba(0, 0, 0, 0.45);
+      --font-sans: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-obsidian);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* Subtle stone grain / bevel accents */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(212, 166, 74, 0.08), transparent 45%),
+        radial-gradient(circle at 88% 15%, rgba(56, 189, 248, 0.05), transparent 40%);
+      z-index: 0;
+    }
+
+    /* =====================================================================
+       LAYOUT SHELL
+       ===================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      min-height: 100vh;
+      max-width: 100vw;
+    }
+
+    /* Sidebar (RuneLite Quest Helper panel) */
+    .sidebar {
+      background: linear-gradient(180deg, #1d1a17 0%, #151311 100%);
+      border-right: 1px solid var(--border-stone);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-stone);
+    }
+
+    .brand-crest {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #3c2e12, #1b1712);
+      border: 1px solid var(--gold-primary);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: var(--gold-bright);
+      box-shadow: inset 0 0 10px rgba(242, 203, 115, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      letter-spacing: 0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .panel-box {
+      background: var(--bg-stone);
+      border: 1px solid var(--border-stone);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .panel-title {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-primary);
+      font-weight: 700;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-stone);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dim), var(--gold-bright));
+      transition: width 0.25s ease;
+      width: 0%;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .gp-input-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-stone);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--gold-primary);
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-stone);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--gold-dim);
+      color: var(--text-primary);
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(180deg, #4b3915, #2c210d);
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+
+    /* Timers in sidebar */
+    .timer-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-stone);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .timer-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .timer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timer-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .timer-readout {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .timer-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      background: var(--bg-stone-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-stone);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn:hover {
+      border-color: var(--gold-primary);
+      background: var(--bg-stone-hover);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #5d4618, #3b2b0d);
+      border-color: var(--gold-primary);
+      color: var(--gold-bright);
+    }
+
+    .btn-danger {
+      border-color: rgba(248, 113, 113, 0.45);
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      flex: 1;
+    }
+
+    .sidebar-io {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    /* Main Content Area */
+    .main-content {
+      padding: 22px 26px 64px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-stone);
+    }
+
+    .topbar h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: var(--gold-bright);
+    }
+
+    .topbar-sub {
+      margin: 3px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* DPS Gear Switcher Strip */
+    .dps-banner {
+      background: var(--bg-stone);
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .dps-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .dps-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .dps-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-stone);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .dps-box h4 {
+      margin: 0 0 6px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold-primary);
+    }
+
+    .dps-box p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    /* Phase Sections */
+    .phase-section {
+      margin-bottom: 24px;
+    }
+
+    .phase-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .phase-title {
+      margin: 0;
+      font-size: 1.05rem;
+      color: var(--gold-bright);
+    }
+
+    .phase-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Quest / Step Cards */
+    .quest-card {
+      background: var(--bg-stone);
+      border: 1px solid var(--border-stone);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .quest-card:hover {
+      border-color: var(--gold-dim);
+    }
+
+    .quest-card.is-done {
+      background: #161816;
+      border-color: rgba(74, 222, 128, 0.25);
+    }
+
+    .quest-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .quest-checkbox {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--gold-bright);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .quest-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .quest-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .quest-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .quest-card.is-done .quest-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .badge-done {
+      background: var(--status-done-bg);
+      color: var(--status-done);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+
+    .badge-ready {
+      background: var(--status-ready-bg);
+      color: var(--status-ready);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .badge-train {
+      background: var(--status-train-bg);
+      color: var(--status-train);
+      border: 1px solid rgba(251, 146, 60, 0.4);
+    }
+
+    .badge-optional {
+      background: var(--status-optional-bg);
+      color: var(--status-optional);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+    }
+
+    .expand-btn {
+      background: transparent;
+      border: 1px solid var(--border-stone);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      padding: 2px 8px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+
+    .expand-btn:hover {
+      color: var(--gold-bright);
+      border-color: var(--gold-dim);
+    }
+
+    .quest-summary {
+      margin: 4px 0 0;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .quest-details {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-stone);
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .quest-details.open {
+      display: grid;
+    }
+
+    .detail-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-stone);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+    }
+
+    .detail-box strong {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold-primary);
+      margin-bottom: 4px;
+    }
+
+    .detail-box p,
+    .detail-box ul {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      padding-left: 16px;
+    }
+
+    .detail-box p {
+      padding-left: 0;
+    }
+
+    /* Drawer / Modal for Debate, Stats & Lingo */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 40;
+      display: none;
+      justify-content: flex-end;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer {
+      width: min(560px, 100vw);
+      background: var(--bg-stone);
+      border-left: 1px solid var(--border-gold);
+      height: 100vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-stone);
+      margin-bottom: 14px;
+    }
+
+    .drawer-head h3 {
+      margin: 0;
+      color: var(--gold-bright);
+      font-size: 1.1rem;
+    }
+
+    .drawer-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 8px;
+    }
+
+    .compare-table th,
+    .compare-table td {
+      border: 1px solid var(--border-stone);
+      padding: 7px 8px;
+      text-align: left;
+    }
+
+    .compare-table th {
+      background: var(--bg-input);
+      color: var(--gold-primary);
+    }
+
+    /* Modal for Import/Export JSON */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 50;
+      display: none;
+      place-items: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: grid;
+    }
+
+    .modal {
+      width: min(540px, 100%);
+      background: var(--bg-stone);
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .modal h3 {
+      margin: 0 0 8px;
+      color: var(--gold-bright);
+    }
+
+    /* Toast notification banner */
+    .toast-stack {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+
+    .toast {
+      background: #241e14;
+      border: 1px solid var(--gold-bright);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .empty-state {
+      background: var(--bg-stone);
+      border: 1px dashed var(--border-stone);
+      border-radius: var(--radius-md);
+      padding: 28px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: relative;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border-stone);
+      }
+
+      .main-content {
+        padding: 18px 14px 56px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ===================================================================
+         LEFT SIDEBAR — RuneLite Quest Helper Control Panel
+         =================================================================== -->
+    <aside class="sidebar" aria-label="Quest Helper Controls">
+      <div class="brand">
+        <div class="brand-crest">RS</div>
+        <div>
+          <h1>Ruins Scapes</h1>
+          <p>Bond &amp; Balanced Quest Helper</p>
+        </div>
+      </div>
+
+      <!-- Overall Quest Progress -->
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>Quest Progress</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="progressCount">0 / 0 completed</span>
+          <span id="coreCount">Core: 0 / 0</span>
+        </div>
+      </div>
+
+      <!-- Bond GP Tracker -->
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>Bond GP Tracker</span>
+          <span id="bondPct">0%</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="bondBar"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="bondCurrentLabel">0 GP</span>
+          <span>Target: 11,800,000 GP</span>
+        </div>
+        <div class="gp-input-row">
+          <input type="number" id="gpInput" min="0" step="25000" placeholder="Enter current GP (e.g. 250000)" aria-label="Current Bond GP" />
+          <button class="btn btn-gold" id="saveGpBtn" type="button">Save</button>
+        </div>
+      </div>
+
+      <!-- Search & Status Filters -->
+      <div class="panel-box">
+        <div class="panel-title"><span>Search &amp; Filters</span></div>
+        <input type="text" id="searchInput" placeholder="Search quests, skills, items..." aria-label="Search quests" style="margin-bottom: 8px;" />
+        <div class="filter-pills" id="filterPills">
+          <button class="pill-btn active" data-filter="All" type="button">All</button>
+          <button class="pill-btn" data-filter="Ready" type="button">Ready</button>
+          <button class="pill-btn" data-filter="Needs Training" type="button">Needs Training</button>
+          <button class="pill-btn" data-filter="Completed" type="button">Completed</button>
+          <button class="pill-btn" data-filter="Optional Friend Track" type="button">Optional Friend Track</button>
+        </div>
+      </div>
+
+      <!-- Run Countdown Timers -->
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>Run Timers</span>
+          <button class="expand-btn" id="enableNotifBtn" type="button">Alerts</button>
+        </div>
+
+        <div class="timer-card">
+          <div class="timer-top">
+            <span class="timer-name">Birdhouse Run (50m)</span>
+            <span class="timer-readout" id="birdhouseReadout">50:00</span>
+          </div>
+          <div class="timer-actions">
+            <button class="btn btn-gold btn-sm" id="birdhouseToggle" type="button">Start</button>
+            <button class="btn btn-sm" id="birdhouseReset" type="button">Reset</button>
+          </div>
+        </div>
+
+        <div class="timer-card">
+          <div class="timer-top">
+            <span class="timer-name">Herb Run (80m)</span>
+            <span class="timer-readout" id="herbReadout">80:00</span>
+          </div>
+          <div class="timer-actions">
+            <button class="btn btn-gold btn-sm" id="herbToggle" type="button">Start</button>
+            <button class="btn btn-sm" id="herbReset" type="button">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Persistence Controls -->
+      <div class="panel-box">
+        <div class="panel-title"><span>Save State (localStorage)</span></div>
+        <div class="sidebar-io">
+          <button class="btn btn-sm" id="exportBtn" type="button">Export</button>
+          <button class="btn btn-sm" id="importBtn" type="button">Import</button>
+          <button class="btn btn-sm btn-danger" id="resetBtn" type="button">Reset</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================
+         MAIN CONTENT — Merged Roadmap & Interactive DPS Switcher
+         =================================================================== -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h2>Merged Bond &amp; Balanced Roadmap</h2>
+          <p class="topbar-sub">
+            Zero boostable skips · Merged <em>Bond Building</em> + <em>12-Day Bond</em> checklists · Deprioritized friend track
+          </p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-gold" id="openDebateBtn" type="button">Debate, Friend Stats &amp; Lingo</button>
+        </div>
+      </header>
+
+      <!-- Budget "Why It Hits" DPS Gear Switcher -->
+      <section class="dps-banner" aria-label="Budget DPS Gear Switcher">
+        <div class="dps-header">
+          <div>
+            <strong style="color: var(--gold-bright); font-size: 0.95rem;">"Why It Hits" Budget DPS Loadout</strong>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">
+              OSRS DPS = Attack Speed × Accuracy × Max Hit (armor rarely adds extra hits per swing).
+            </div>
+          </div>
+          <div class="dps-tabs" id="dpsTabs">
+            <button class="pill-btn active" data-style="Melee" type="button">Melee (38/38/38)</button>
+            <button class="pill-btn" data-style="Magic" type="button">Magic (24)</button>
+            <button class="pill-btn" data-style="Ranged" type="button">Ranged (~11)</button>
+          </div>
+        </div>
+        <div class="dps-grid" id="dpsGrid"></div>
+      </section>
+
+      <!-- Dynamic Checklist Phases -->
+      <div id="checklistContainer"></div>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       SLIDE-OVER DRAWER — Unbiased Debate, Friend Stats & Lingo
+       ===================================================================== -->
+  <div class="drawer-backdrop" id="drawerBackdrop" role="dialog" aria-modal="true" aria-label="Debate, Friend Stats and Lingo">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3>Debate, Friend Stats &amp; Lingo</h3>
+        <button class="btn btn-sm" id="closeDrawerBtn" type="button" style="flex: 0 0 auto;">Close</button>
+      </div>
+      <div class="drawer-tabs" id="drawerTabs">
+        <button class="pill-btn active" data-tab="debate" type="button">Unbiased Debate</button>
+        <button class="pill-btn" data-tab="friend" type="button">Friend Comparison</button>
+        <button class="pill-btn" data-tab="lingo" type="button">Lingo Glossary</button>
+      </div>
+      <div id="drawerBody"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       IMPORT / EXPORT JSON MODAL
+       ===================================================================== -->
+  <div class="modal-backdrop" id="ioModalBackdrop" role="dialog" aria-modal="true" aria-label="Export or Import Save JSON">
+    <div class="modal">
+      <h3 id="ioModalTitle">Save Data JSON</h3>
+      <p style="font-size: 0.83rem; color: var(--text-secondary); margin: 0 0 10px;" id="ioModalDesc"></p>
+      <textarea id="ioTextarea" rows="9" spellcheck="false"></textarea>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+        <button class="btn" id="ioCancelBtn" type="button">Cancel</button>
+        <button class="btn btn-gold" id="ioConfirmBtn" type="button">Apply Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "ruins_scapes_quest_helper_v1";
+      const BOND_TARGET_GP = 11800000;
+      const BIRDHOUSE_SECONDS = 50 * 60;
+      const HERB_SECONDS = 80 * 60;
+
+      // Pre-checked completed quests from user's prompt
+      const PRECHECKED_IDS = new Set([
+        "natural-history-quiz",
+        "druidic-ritual",
+        "recruitment-drive",
+        "witchs-potion",
+        "imp-catcher"
+      ]);
+
+      // User's confirmed stats snapshot (used to compute READY vs TRAIN FIRST)
+      const USER_STATS = {
+        attack: 38,
+        strength: 38,
+        defence: 38,
+        hitpoints: 35,
+        ranged: 11,
+        prayer: 43,
+        magic: 24,
+        mining: 16,
+        smithing: 6,
+        fishing: 1,
+        cooking: 16,
+        firemaking: 24,
+        woodcutting: 30,
+        farming: 1,
+        crafting: 10,
+        fletching: 1,
+        runecraft: 5,
+        construction: 1,
+        hunter: 9,
+        agility: 9,
+        thieving: 16,
+        herblore: 10,
+        slayer: 9
+      };
+
+      const DPS_DATA = {
+        Melee: {
+          gear: "Adamant scimitar (Rune at 40 Atk), Amulet of strength, Combat bracelet, Adamant plate/legs (Rune at 40 Def), Climbing boots.",
+          whyItHits: "Scimitars have a fast 4-tick attack cycle. Slow warhammers/battleaxes look flashy on paper, but higher swings/min + Strength bonus wins DPS.",
+          trap: "Overpaying for ornate armor early or using slow 2H weapons against low-defence quest bosses."
+        },
+        Magic: {
+          gear: "Staff of air (free air runes), Wizard hat & top, Amulet of magic, Mind/Chaos runes for Fire Strike (13) / Fire Bolt (35).",
+          whyItHits: "Low-level quest targets have negligible Magic defence, so unlocking higher elemental tiers + cheap staves beats pricey robes.",
+          trap: "Buying expensive robes before you have the runes or teleports to sustain casts."
+        },
+        Ranged: {
+          gear: "Willow/Oak shortbow (Maple at 30, Yew at 40), Iron/Steel/Mithril arrows on Rapid, Leather/Studded body, Amulet of accuracy.",
+          whyItHits: "Shortbows on Rapid fire faster than longbows or early crossbows, maximizing shots landed per minute.",
+          trap: "Using longbows for normal questing just for extra range you rarely need."
+        }
+      };
+
+      const PHASES = [
+        {
+          id: "phase-1",
+          title: "Phase 1: Cash Buffer & Bone Voyage (Birdhouses)",
+          meta: "100 Kudos · Fossil Island · 9 → 14 Hunter",
+          items: [
+            {
+              id: "natural-history-quiz",
+              title: "Natural History Quiz (Pre-Checked)",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Museum basement quiz — already completed; awarded starter Hunter & Slayer XP.",
+              reqs: [],
+              items: ["None (already done)"],
+              tip: "Great early shortcut that skipped Level 1–9 Hunter."
+            },
+            {
+              id: "druidic-ritual",
+              title: "Druidic Ritual (Pre-Checked)",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Unlocks Herblore — already completed.",
+              reqs: [],
+              items: ["None (already done)"],
+              tip: "Mandatory gateway for all potion and herb progression."
+            },
+            {
+              id: "recruitment-drive",
+              title: "Recruitment Drive (Pre-Checked)",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Black Knights' Fortress intro — already completed.",
+              reqs: [],
+              items: ["None (already done)"],
+              tip: "Nice early XP cushion before mid-game quests."
+            },
+            {
+              id: "witchs-potion",
+              title: "Witch's Potion (Pre-Checked)",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Quick Magic XP quest — already completed.",
+              reqs: [],
+              items: ["None (already done)"],
+              tip: "Fast starter XP toward your teleport milestones."
+            },
+            {
+              id: "imp-catcher",
+              title: "Imp Catcher (Pre-Checked)",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Bead turn-in Magic quest — already completed.",
+              reqs: [],
+              items: ["None (already done)"],
+              tip: "Easy early Magic XP without combat stress."
+            },
+            {
+              id: "stronghold-10k",
+              title: "Stronghold of Security (Free 10k GP)",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Clear all 4 floors in Barbarian Village for a risk-free 10,000 GP bankroll.",
+              reqs: [],
+              items: ["Food", "Fancy boots (floor 4)"],
+              tip: "Never skip free startup GP; answer the security prompts honestly."
+            },
+            {
+              id: "ge-flip-buffer",
+              title: "GE Starter Flip (10k → 50k–75k GP)",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Grind chocolate bars/unicorn horns or fill water containers to fund runes & teleports.",
+              reqs: [],
+              items: ["Pestle and mortar", "Chocolate bars / Unicorn horns"],
+              tip: "Always check live GE margins before buying bulk stacks."
+            },
+            {
+              id: "train-agility-10",
+              title: "Train Agility: 9 → 10 (No Boost Skip)",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Run a couple Draynor Rooftop laps so The Dig Site requirement is earned naturally.",
+              reqs: [{ skill: "agility", level: 10, label: "10 Agility" }],
+              items: ["Stamina/energy food (optional)"],
+              tip: "Marks of Grace also help fund early quest supplies."
+            },
+            {
+              id: "train-thieving-25",
+              title: "Train Thieving: 16 → 25 (No Boost Skip)",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Steal from Silk/Cake stalls until 25 Thieving for The Dig Site.",
+              reqs: [{ skill: "thieving", level: 25, label: "25 Thieving" }],
+              items: ["Food / cakes"],
+              tip: "Watch guard line-of-sight on stalls to avoid getting caught."
+            },
+            {
+              id: "rune-mysteries",
+              title: "Rune Mysteries",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Fast Varrock/Lumbridge courier quest that contributes Kudos & Runecrafting access.",
+              reqs: [],
+              items: ["Rune talisman (given/bought)"],
+              tip: "Zero combat—great warm-up with Quest Helper arrows."
+            },
+            {
+              id: "priest-in-peril",
+              title: "Priest in Peril",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Unlocks Morytania access and Kudos; safe-spot or melee the Temple Guardian.",
+              reqs: [],
+              items: ["50 Rune essence", "Combat gear / food"],
+              tip: "Required stepping stone for Nature Spirit and Morytania runs."
+            },
+            {
+              id: "client-of-kourend",
+              title: "Client of Kourend",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Quick Zeah tour for Kudos and lamps.",
+              reqs: [],
+              items: ["Enchanted scroll (from quest)"],
+              tip: "Keep your stamina up and bank teleport handy."
+            },
+            {
+              id: "the-dig-site",
+              title: "The Dig Site",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Core Bone Voyage prerequisite; awards big Mining & Herblore XP.",
+              reqs: [
+                { skill: "agility", level: 10, label: "10 Agility" },
+                { skill: "herblore", level: 10, label: "10 Herblore" },
+                { skill: "thieving", level: 25, label: "25 Thieving" }
+              ],
+              items: ["Trowel", "Specimen jar", "Rope"],
+              tip: "Follow the excavation specimens carefully in Quest Helper."
+            },
+            {
+              id: "varrock-100-kudos",
+              title: "Reach 100 Varrock Museum Kudos",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Clean finds upstairs and verify 100 Kudos with Historian Minas.",
+              reqs: [],
+              items: ["Cleaned museum finds"],
+              tip: "Check the display cases upstairs to confirm your total."
+            },
+            {
+              id: "bone-voyage",
+              title: "Bone Voyage",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Unlocks Fossil Island and birdhouse trapping.",
+              reqs: [{ skill: "hunter", level: 9, label: "9 Hunter" }],
+              items: ["1 Marrentill potion (unf)", "2 Vodka", "Digsite pendant"],
+              tip: "Steer the barge opposite the wind tilt to stay centered."
+            },
+            {
+              id: "birdhouse-runs-oak",
+              title: "Birdhouse Runs → Oak at 14 Hunter",
+              phase: "phase-1",
+              isOptional: false,
+              summary: "Run 4 birdhouses every 50 minutes; upgrade to Oak birdhouses at 14 Hunter.",
+              reqs: [{ skill: "hunter", level: 14, label: "14 Hunter (Oak)" }],
+              items: ["4 Birdhouses", "40 Barley/hop seeds", "Hammer & chisel"],
+              tip: "Start the 50m sidebar timer right after banking."
+            }
+          ]
+        },
+        {
+          id: "phase-2",
+          title: "Phase 2: Magic Teleports & Eagles' Peak",
+          meta: "24 → 49 Magic · 9 → 27 Hunter",
+          items: [
+            {
+              id: "magic-24-to-49",
+              title: "Train Magic: 24 → 49 (Teleports & Enchant)",
+              phase: "phase-2",
+              isOptional: false,
+              summary: "Unlock Camelot teleport (45) and Lvl-3 Enchant (49) for self-made Digsite pendants.",
+              reqs: [{ skill: "magic", level: 49, label: "49 Magic" }],
+              items: ["Staff of air", "Mind/Chaos/Cosmic runes"],
+              tip: "Safe-spotting Hill Giants or questing keeps GP loss low."
+            },
+            {
+              id: "hunter-9-to-27",
+              title: "Train Hunter: 9 → 27 (No Boost Skip)",
+              phase: "phase-2",
+              isOptional: false,
+              summary: "Combine passive Birdhouse runs with box-trapping/salamanders to hit 27 Hunter.",
+              reqs: [{ skill: "hunter", level: 27, label: "27 Hunter" }],
+              items: ["Birdhouses / traps"],
+              tip: "Passive runs do most of the heavy lifting."
+            },
+            {
+              id: "eagles-peak",
+              title: "Eagles' Peak",
+              phase: "phase-2",
+              isOptional: false,
+              summary: "Hunter quest boosting Hunter XP and unlocking eagle transport shortcuts.",
+              reqs: [{ skill: "hunter", level: 27, label: "27 Hunter" }],
+              items: ["Bird meat", "Knife", "Coins"],
+              tip: "Follow the tracks cleanly and bring stamina."
+            }
+          ]
+        },
+        {
+          id: "phase-3",
+          title: "Phase 3: Farming Quest Chain (1 → 38 Farming)",
+          meta: "Magic Secateurs · Ranarr (32) · Toadflax (38)",
+          items: [
+            {
+              id: "lost-city",
+              title: "Lost City (31 Crafting, 36 Woodcutting)",
+              phase: "phase-3",
+              isOptional: false,
+              summary: "Train Crafting & Woodcutting naturally first, then defeat the Tree Spirit.",
+              reqs: [
+                { skill: "crafting", level: 31, label: "31 Crafting" },
+                { skill: "woodcutting", level: 36, label: "36 Woodcutting" }
+              ],
+              items: ["Axe", "Knife", "Combat gear/food"],
+              tip: "Dragon longsword/dagger unlocks are a nice bonus too."
+            },
+            {
+              id: "nature-spirit",
+              title: "Nature Spirit",
+              phase: "phase-3",
+              isOptional: false,
+              summary: "Morytania quest required before Fairytale I; grants Crafting & Defence XP.",
+              reqs: [{ skill: "defence", level: 18, label: "18 Defence" }],
+              items: ["Ghostspeak amulet", "Silver sickle", "Druid pouch"],
+              tip: "Keep your Ghostspeak amulet equipped during dialogue."
+            },
+            {
+              id: "fairytale-1",
+              title: "Fairytale I – Growing Pains (Magic Secateurs)",
+              phase: "phase-3",
+              isOptional: false,
+              summary: "Jumps Farming to ~17 and awards Magic Secateurs (+10% herb yield).",
+              reqs: [{ skill: "farming", level: 17, label: "17 Farming (target)" }],
+              items: ["Magic secateurs (at boss)", "Farming tools"],
+              tip: "Equip Magic Secateurs whenever harvesting herbs."
+            },
+            {
+              id: "cooking-16-to-22",
+              title: "Train Cooking: 16 → 22 (No Boost Skip)",
+              phase: "phase-3",
+              isOptional: false,
+              summary: "Cook fish/meat on a range to meet Forgettable Tale naturally.",
+              reqs: [{ skill: "cooking", level: 22, label: "22 Cooking" }],
+              items: ["Raw trout/salmon/tuna"],
+              tip: "Use Hosidius kitchen if you want zero burn bonus."
+            },
+            {
+              id: "fishing-contest",
+              title: "Fishing Contest (10 Fishing)",
+              phase: "phase-3",
+              isOptional: false,
+              summary: "Quick competition quest required on the dwarf storyline path.",
+              reqs: [{ skill: "fishing", level: 10, label: "10 Fishing" }],
+              items: ["Fishing rod", "Red vine worm", "Spade"],
+              tip: "Takes only a few minutes once you hit 10 Fishing."
+            },
+            {
+              id: "the-giant-dwarf",
+              title: "The Giant Dwarf",
+              phase: "phase-3",
+              isOptional: false,
+              summary: "Unlocks Keldagrim and sets up Forgettable Tale.",
+              reqs: [],
+              items: ["Coins", "Raw/cooked food"],
+              tip: "Minecart network makes future runs much faster."
+            },
+            {
+              id: "forgettable-tale",
+              title: "Forgettable Tale of a Drunken Dwarf",
+              phase: "phase-3",
+              isOptional: false,
+              summary: "Pushes Farming from ~17 → 25 plus Cooking XP.",
+              reqs: [
+                { skill: "cooking", level: 22, label: "22 Cooking" },
+                { skill: "farming", level: 17, label: "17 Farming" }
+              ],
+              items: ["Delicacy ingredients", "Teleport items"],
+              tip: "Another big no-grind Farming jump."
+            },
+            {
+              id: "garden-of-death",
+              title: "The Garden of Death",
+              phase: "phase-3",
+              isOptional: false,
+              summary: "Zero-combat Farming quest jumping ~25 → 32 Farming (Ranarr unlocked).",
+              reqs: [{ skill: "farming", level: 20, label: "20 Farming" }],
+              items: ["Secateurs", "Spade", "Seed dibber"],
+              tip: "Follow the nurse's instructions carefully."
+            },
+            {
+              id: "creature-of-fenkenstrain",
+              title: "Creature of Fenkenstrain",
+              phase: "phase-3",
+              isOptional: false,
+              summary: "Required prerequisite before Garden of Tranquillity.",
+              reqs: [
+                { skill: "crafting", level: 20, label: "20 Crafting" },
+                { skill: "thieving", level: 25, label: "25 Thieving" }
+              ],
+              items: ["Silk", "Thread", "Needle"],
+              tip: "You already meet the Thieving bar after Phase 1."
+            },
+            {
+              id: "garden-of-tranquillity",
+              title: "Garden of Tranquillity",
+              phase: "phase-3",
+              isOptional: false,
+              summary: "Pushes Farming toward ~35–36.",
+              reqs: [{ skill: "farming", level: 25, label: "25 Farming" }],
+              items: ["Flowers/seeds per quest steps"],
+              tip: "Great bridge right before Toadflax."
+            },
+            {
+              id: "farming-36-to-38",
+              title: "Finish Farming: 36 → 38 (Toadflax Ready)",
+              phase: "phase-3",
+              isOptional: false,
+              summary: "Do 1–2 Ranarr herb runs or Oak/Willow tree runs to unlock Toadflax.",
+              reqs: [{ skill: "farming", level: 38, label: "38 Farming" }],
+              items: ["Ranarr seeds", "Ultracompost", "Magic secateurs"],
+              tip: "Once at 38, Toadflax becomes your steady Bond engine."
+            }
+          ]
+        },
+        {
+          id: "phase-4",
+          title: "Phase 4: Daily Bond Engine & Cash-Out",
+          meta: "4x/day Combined Runs · 30 Herblore · 11.8M GP",
+          items: [
+            {
+              id: "daily-combined-runs",
+              title: "Run Combined Birdhouse + Toadflax Loops (4x/day)",
+              phase: "phase-4",
+              isOptional: false,
+              summary: "5–10 min routines targeting ~520k–680k GP/day with low active time.",
+              reqs: [{ skill: "farming", level: 38, label: "38 Farming" }],
+              items: ["Magic secateurs", "Toadflax seeds", "Ultracompost", "Birdhouses"],
+              tip: "Use both sidebar timers so you never leave patches idle."
+            },
+            {
+              id: "herblore-30-unf",
+              title: "Reach 30 Herblore & GE Unfinished Potions",
+              phase: "phase-4",
+              isOptional: false,
+              summary: "Pair daily runs with GE unfinished potion margins to accelerate GP.",
+              reqs: [{ skill: "herblore", level: 30, label: "30 Herblore" }],
+              items: ["Vials of water", "Clean herbs (verify margins)"],
+              tip: "Test small batches first so margins don't trap your cash."
+            },
+            {
+              id: "bond-cashout",
+              title: "Liquidate & Redeem Old School Bond (~11.8M GP)",
+              phase: "phase-4",
+              isOptional: false,
+              summary: "Sell excess member items before expiry, buy a Bond on the GE, and redeem.",
+              reqs: [],
+              items: ["~11.8M GP"],
+              tip: "Track conversion fees and redeem before membership lapses."
+            }
+          ]
+        },
+        {
+          id: "phase-optional",
+          title: "Optional Friend Track (Deprioritized Bossing & Slayer Prep)",
+          meta: "Do AFTER Core Bond Milestones",
+          items: [
+            {
+              id: "animal-magnetism",
+              title: "Animal Magnetism (Ava's Attractor)",
+              phase: "phase-optional",
+              isOptional: true,
+              summary: "Huge Ranged GP/DPS upgrade once you want to group with your friend.",
+              reqs: [
+                { skill: "slayer", level: 18, label: "18 Slayer" },
+                { skill: "crafting", level: 19, label: "19 Crafting" },
+                { skill: "ranged", level: 30, label: "30 Ranged" },
+                { skill: "woodcutting", level: 35, label: "35 Woodcutting" }
+              ],
+              items: ["Iron bar", "Hammer", "Polished buttons"],
+              tip: "Saves ammo automatically during Ranged training."
+            },
+            {
+              id: "waterfall-quest",
+              title: "Waterfall Quest",
+              phase: "phase-optional",
+              isOptional: true,
+              summary: "Classic Attack & Strength XP surge for melee bossing readiness.",
+              reqs: [],
+              items: ["Rope", "Air/Water/Earth runes"],
+              tip: "Bring prayer/food and follow safe-spot notes."
+            },
+            {
+              id: "vampyre-slayer",
+              title: "Vampyre Slayer",
+              phase: "phase-optional",
+              isOptional: true,
+              summary: "Fast Attack XP quest; safe-spot if your HP feels low.",
+              reqs: [],
+              items: ["Stake", "Hammer", "Garlic"],
+              tip: "Quick detour once your Birdhouse/Herb runs are rolling."
+            },
+            {
+              id: "turael-mazchna-slayer",
+              title: "Start Turael / Mazchna Slayer Tasks",
+              phase: "phase-optional",
+              isOptional: true,
+              summary: "Ease into Slayer after your core combat gear & GP buffer are stable.",
+              reqs: [{ skill: "slayer", level: 9, label: "9 Slayer" }],
+              items: ["Slayer gem/enchanted gem", "Style-matched gear"],
+              tip: "Treat Slayer as a side-goal—not a GP crutch."
+            }
+          ]
+        }
+      ];
+
+      // App state
+      let state = loadState();
+      let activeFilter = "All";
+      let activeSearch = "";
+      let activeDpsStyle = "Melee";
+      let activeDrawerTab = "debate";
+      let ioMode = "export"; // "export" | "import"
+
+      // Timers state (in-memory seconds + running flags)
+      const timers = {
+        birdhouse: { remaining: BIRDHOUSE_SECONDS, running: false, notified: false },
+        herb: { remaining: HERB_SECONDS, running: false, notified: false }
+      };
+
+      function defaultState() {
+        const completed = {};
+        PRECHECKED_IDS.forEach((id) => {
+          completed[id] = true;
+        });
+        return {
+          completed,
+          bondGp: 0,
+          expanded: {}
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const base = defaultState();
+          return {
+            completed: { ...base.completed, ...(parsed.completed || {}) },
+            bondGp: Math.max(0, Number(parsed.bondGp) || 0),
+            expanded: parsed.expanded || {}
+          };
+        } catch (err) {
+          console.error("Failed to load localStorage state:", err);
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error("Failed to save localStorage state:", err);
+        }
+      }
+
+      function showToast(msg) {
+        const stack = document.getElementById("toastStack");
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = msg;
+        stack.appendChild(el);
+        setTimeout(() => {
+          el.remove();
+        }, 4200);
+      }
+
+      function getAllItems() {
+        return PHASES.flatMap((p) => p.items);
+      }
+
+      function getItemStatus(item) {
+        if (state.completed[item.id]) return "DONE";
+        const needsTraining = (item.reqs || []).some((r) => (USER_STATS[r.skill] || 0) < r.level);
+        return needsTraining ? "TRAIN FIRST" : "READY";
+      }
+
+      function matchesFilter(item) {
+        const status = getItemStatus(item);
+        if (activeFilter === "Completed") return status === "DONE";
+        if (activeFilter === "Ready") return !item.isOptional && status === "READY";
+        if (activeFilter === "Needs Training") return !item.isOptional && status === "TRAIN FIRST";
+        if (activeFilter === "Optional Friend Track") return Boolean(item.isOptional);
+        return true;
+      }
+
+      function matchesSearch(item) {
+        if (!activeSearch.trim()) return true;
+        const q = activeSearch.toLowerCase();
+        const hay = [
+          item.title,
+          item.summary,
+          item.tip,
+          ...(item.items || []),
+          ...(item.reqs || []).map((r) => r.label)
+        ]
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(q);
+      }
+
+      function renderSidebarMetrics() {
+        const all = getAllItems();
+        const core = all.filter((i) => !i.isOptional);
+        const totalDone = all.filter((i) => state.completed[i.id]).length;
+        const coreDone = core.filter((i) => state.completed[i.id]).length;
+        const pct = all.length ? Math.round((totalDone / all.length) * 100) : 0;
+
+        document.getElementById("progressPct").textContent = `${pct}%`;
+        document.getElementById("progressBar").style.width = `${pct}%`;
+        document.getElementById("progressCount").textContent = `${totalDone} / ${all.length} completed`;
+        document.getElementById("coreCount").textContent = `Core: ${coreDone} / ${core.length}`;
+
+        const gp = Math.max(0, Number(state.bondGp) || 0);
+        const bondPct = Math.min(100, Math.round((gp / BOND_TARGET_GP) * 100));
+        document.getElementById("bondPct").textContent = `${bondPct}%`;
+        document.getElementById("bondBar").style.width = `${bondPct}%`;
+        document.getElementById("bondCurrentLabel").textContent = `${gp.toLocaleString()} GP`;
+      }
+
+      function renderDpsBanner() {
+        const info = DPS_DATA[activeDpsStyle] || DPS_DATA.Melee;
+        document.getElementById("dpsGrid").innerHTML = `
+          <div class="dps-box">
+            <h4>Budget Loadout</h4>
+            <p>${info.gear}</p>
+          </div>
+          <div class="dps-box">
+            <h4>Why It Hits</h4>
+            <p>${info.whyItHits}</p>
+          </div>
+          <div class="dps-box">
+            <h4>Common Player Trap</h4>
+            <p>${info.trap}</p>
+          </div>
+        `;
+      }
+
+      function badgeHtml(item) {
+        const status = getItemStatus(item);
+        const parts = [];
+        if (item.isOptional) {
+          parts.push(`<span class="badge badge-optional">OPTIONAL</span>`);
+        }
+        if (status === "DONE") {
+          parts.push(`<span class="badge badge-done">DONE</span>`);
+        } else if (status === "READY") {
+          parts.push(`<span class="badge badge-ready">READY</span>`);
+        } else {
+          parts.push(`<span class="badge badge-train">TRAIN FIRST</span>`);
+        }
+        return parts.join("");
+      }
+
+      function renderChecklist() {
+        const container = document.getElementById("checklistContainer");
+        const sectionsHtml = [];
+
+        PHASES.forEach((phase) => {
+          const filtered = phase.items.filter((item) => matchesFilter(item) && matchesSearch(item));
+          if (!filtered.length) return;
+
+          const cardsHtml = filtered
+            .map((item) => {
+              const isDone = Boolean(state.completed[item.id]);
+              const isOpen = Boolean(state.expanded[item.id]);
+              const reqText = item.reqs && item.reqs.length
+                ? item.reqs.map((r) => r.label).join(", ")
+                : "No strict stat blocker";
+
+              return `
+                <article class="quest-card ${isDone ? "is-done" : ""}" data-id="${item.id}">
+                  <div class="quest-row">
+                    <input
+                      type="checkbox"
+                      class="quest-checkbox"
+                      data-toggle-id="${item.id}"
+                      ${isDone ? "checked" : ""}
+                      aria-label="Mark ${item.title} completed"
+                    />
+                    <div class="quest-body">
+                      <div class="quest-top">
+                        <span class="quest-title" data-expand-id="${item.id}">${item.title}</span>
+                        <div class="badges">
+                          ${badgeHtml(item)}
+                          <button class="expand-btn" type="button" data-expand-id="${item.id}">
+                            ${isOpen ? "Hide" : "Details"}
+                          </button>
+                        </div>
+                      </div>
+                      <p class="quest-summary">${item.summary}</p>
+                      <div class="quest-details ${isOpen ? "open" : ""}">
+                        <div class="detail-box">
+                          <strong>Requirements</strong>
+                          <p>${reqText}</p>
+                        </div>
+                        <div class="detail-box">
+                          <strong>Required Items</strong>
+                          <ul>${(item.items || []).map((i) => `<li>${i}</li>`).join("")}</ul>
+                        </div>
+                        <div class="detail-box">
+                          <strong>First-Timer Tip</strong>
+                          <p>${item.tip}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              `;
+            })
+            .join("");
+
+          sectionsHtml.push(`
+            <section class="phase-section">
+              <div class="phase-header">
+                <h3 class="phase-title">${phase.title}</h3>
+                <span class="phase-meta">${phase.meta}</span>
+              </div>
+              <div class="cards-stack">${cardsHtml}</div>
+            </section>
+          `);
+        });
+
+        if (!sectionsHtml.length) {
+          container.innerHTML = `
+            <div class="empty-state">
+              No quests match your current filter or search. Try switching back to <strong>All</strong>.
+            </div>
+          `;
+        } else {
+          container.innerHTML = sectionsHtml.join("");
+        }
+      }
+
+      function renderDrawerBody() {
+        const body = document.getElementById("drawerBody");
+        if (activeDrawerTab === "debate") {
+          body.innerHTML = `
+            <div class="dps-box" style="margin-bottom: 12px;">
+              <h4>Herb &amp; Birdhouse Runs vs. Mining/Slayer/Hunter Quests</h4>
+              <p>
+                Low-level Mining, Slayer, and Hunter quests mostly deliver <strong>unlocks and XP</strong>, not top raw GP/hr.
+                Passive Birdhouse + Toadflax/Ranarr runs win on <strong>GP per minute of real-world effort</strong>.
+              </p>
+            </div>
+            <div class="dps-box" style="margin-bottom: 12px;">
+              <h4>Gemstone Crab vs. Raw XP/hr Ceilings</h4>
+              <p>
+                Gemstone Crab is a great low-crash AFK spot, but it is <strong>not</strong> the raw ceiling.
+                High-effort multi-target methods like <strong>Chinning</strong> (Ranged) or <strong>Barraging</strong> (Magic)
+                push far higher raw XP/hr at much higher cost/attention.
+              </p>
+            </div>
+            <div class="dps-box">
+              <h4>Why Your Playstyle Works</h4>
+              <p>
+                Veteran habits often optimize for nostalgia or comfort. Mixing passive Bond runs with balanced combat
+                lets you test ideas, make mistakes, and still reach bossing with your friend.
+              </p>
+            </div>
+          `;
+        } else if (activeDrawerTab === "friend") {
+          body.innerHTML = `
+            <p style="font-size: 0.84rem; color: var(--text-secondary); margin-top: 0;">
+              Your friend has a combat/Slayer head start, while your account is ahead on passive GP prep.
+            </p>
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th>Skill</th>
+                  <th>Friend</th>
+                  <th>You (Confirmed)</th>
+                  <th>Takeaway</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Attack / Str / Def</td><td>60 / 60 / 60</td><td>38 / 38 / 38</td><td>Catch up via Optional Track after Bond</td></tr>
+                <tr><td>Ranged</td><td>50</td><td>~11</td><td>Ava's Attractor helps later</td></tr>
+                <tr><td>Magic</td><td>64</td><td>24</td><td>49 unlocks key teleports &amp; enchants</td></tr>
+                <tr><td>Slayer</td><td>50</td><td>9</td><td>Deprioritized until core GP rolls</td></tr>
+                <tr><td>Farming / Hunter</td><td>1 / 1</td><td>1 / 9</td><td>You lead on passive GP setup</td></tr>
+              </tbody>
+            </table>
+          `;
+        } else {
+          body.innerHTML = `
+            <table class="compare-table">
+              <thead>
+                <tr><th>Term</th><th>Plain-English Meaning</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>GP</strong></td><td>Gold pieces (OSRS currency).</td></tr>
+                <tr><td><strong>DPS</strong></td><td>Damage Per Second — actual kill speed.</td></tr>
+                <tr><td><strong>AFK</strong></td><td>Low-attention training while multitasking.</td></tr>
+                <tr><td><strong>BiS</strong></td><td>Best in Slot gear for your bracket/budget.</td></tr>
+                <tr><td><strong>GE</strong></td><td>Grand Exchange player market.</td></tr>
+                <tr><td><strong>Kudos</strong></td><td>Varrock Museum points (100 needed for Bone Voyage).</td></tr>
+                <tr><td><strong>Safe-spot</strong></td><td>Terrain blocking enemy melee hits.</td></tr>
+              </tbody>
+            </table>
+          `;
+        }
+      }
+
+      function formatClock(sec) {
+        const clamped = Math.max(0, sec);
+        const m = Math.floor(clamped / 60);
+        const s = clamped % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      function updateTimerUI() {
+        document.getElementById("birdhouseReadout").textContent = formatClock(timers.birdhouse.remaining);
+        document.getElementById("herbReadout").textContent = formatClock(timers.herb.remaining);
+        document.getElementById("birdhouseToggle").textContent = timers.birdhouse.running ? "Pause" : "Start";
+        document.getElementById("herbToggle").textContent = timers.herb.running ? "Pause" : "Start";
+      }
+
+      function notifyTimerDone(label) {
+        showToast(`${label} timer finished! Time to harvest.`);
+        if ("Notification" in window && Notification.permission === "granted") {
+          try {
+            new Notification("Ruins Scapes Timer", { body: `${label} is ready in OSRS!` });
+          } catch (_) {
+            // Ignore blocked notification contexts
+          }
+        }
+      }
+
+      function tickTimers() {
+        ["birdhouse", "herb"].forEach((key) => {
+          const t = timers[key];
+          if (!t.running) return;
+          if (t.remaining > 0) {
+            t.remaining -= 1;
+            if (t.remaining === 0 && !t.notified) {
+              t.running = false;
+              t.notified = true;
+              notifyTimerDone(key === "birdhouse" ? "Birdhouse Run" : "Herb Run");
+            }
+          }
+        });
+        updateTimerUI();
+      }
+
+      function openIoModal(mode) {
+        ioMode = mode;
+        const backdrop = document.getElementById("ioModalBackdrop");
+        const title = document.getElementById("ioModalTitle");
+        const desc = document.getElementById("ioModalDesc");
+        const textarea = document.getElementById("ioTextarea");
+        const confirmBtn = document.getElementById("ioConfirmBtn");
+
+        if (mode === "export") {
+          title.textContent = "Export Save JSON";
+          desc.textContent = "Copy this JSON to back up your checklist progress and Bond GP.";
+          textarea.value = JSON.stringify(state, null, 2);
+          textarea.readOnly = true;
+          confirmBtn.textContent = "Copy JSON";
+        } else {
+          title.textContent = "Import Save JSON";
+          desc.textContent = "Paste previously exported JSON below to restore your checklist state.";
+          textarea.value = "";
+          textarea.readOnly = false;
+          confirmBtn.textContent = "Apply Import";
+        }
+        backdrop.classList.add("open");
+      }
+
+      function bindEvents() {
+        // GP Save
+        document.getElementById("saveGpBtn").addEventListener("click", () => {
+          const val = Number(document.getElementById("gpInput").value);
+          if (Number.isNaN(val) || val < 0) {
+            showToast("Enter a valid non-negative GP amount.");
+            return;
+          }
+          state.bondGp = Math.floor(val);
+          saveState();
+          renderSidebarMetrics();
+          showToast(`Saved Bond GP: ${state.bondGp.toLocaleString()} GP`);
+        });
+
+        // Search
+        document.getElementById("searchInput").addEventListener("input", (e) => {
+          activeSearch = e.target.value;
+          renderChecklist();
+        });
+
+        // Filter pills
+        document.getElementById("filterPills").addEventListener("click", (e) => {
+          const btn = e.target.closest(".pill-btn");
+          if (!btn) return;
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll("#filterPills .pill-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderChecklist();
+        });
+
+        // DPS tabs
+        document.getElementById("dpsTabs").addEventListener("click", (e) => {
+          const btn = e.target.closest(".pill-btn");
+          if (!btn) return;
+          activeDpsStyle = btn.dataset.style;
+          document.querySelectorAll("#dpsTabs .pill-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderDpsBanner();
+        });
+
+        // Checklist checkbox & expand delegation
+        document.getElementById("checklistContainer").addEventListener("change", (e) => {
+          const cb = e.target.closest(".quest-checkbox");
+          if (!cb) return;
+          const id = cb.dataset.toggleId;
+          state.completed[id] = cb.checked;
+          saveState();
+          renderSidebarMetrics();
+          renderChecklist();
+        });
+
+        document.getElementById("checklistContainer").addEventListener("click", (e) => {
+          const trigger = e.target.closest("[data-expand-id]");
+          if (!trigger) return;
+          const id = trigger.dataset.expandId;
+          state.expanded[id] = !state.expanded[id];
+          saveState();
+          renderChecklist();
+        });
+
+        // Timers
+        document.getElementById("birdhouseToggle").addEventListener("click", () => {
+          timers.birdhouse.running = !timers.birdhouse.running;
+          timers.birdhouse.notified = false;
+          updateTimerUI();
+        });
+        document.getElementById("birdhouseReset").addEventListener("click", () => {
+          timers.birdhouse.running = false;
+          timers.birdhouse.remaining = BIRDHOUSE_SECONDS;
+          timers.birdhouse.notified = false;
+          updateTimerUI();
+        });
+        document.getElementById("herbToggle").addEventListener("click", () => {
+          timers.herb.running = !timers.herb.running;
+          timers.herb.notified = false;
+          updateTimerUI();
+        });
+        document.getElementById("herbReset").addEventListener("click", () => {
+          timers.herb.running = false;
+          timers.herb.remaining = HERB_SECONDS;
+          timers.herb.notified = false;
+          updateTimerUI();
+        });
+
+        document.getElementById("enableNotifBtn").addEventListener("click", async () => {
+          if (!("Notification" in window)) {
+            showToast("Browser notifications aren't supported here; toast alerts are active.");
+            return;
+          }
+          const perm = await Notification.requestPermission();
+          showToast(perm === "granted" ? "Browser timer alerts enabled!" : "Using in-app toast alerts.");
+        });
+
+        // Export / Import / Reset
+        document.getElementById("exportBtn").addEventListener("click", () => openIoModal("export"));
+        document.getElementById("importBtn").addEventListener("click", () => openIoModal("import"));
+        document.getElementById("resetBtn").addEventListener("click", () => {
+          state = defaultState();
+          saveState();
+          document.getElementById("gpInput").value = "";
+          renderSidebarMetrics();
+          renderChecklist();
+          showToast("Reset checklist to pre-checked defaults.");
+        });
+
+        document.getElementById("ioCancelBtn").addEventListener("click", () => {
+          document.getElementById("ioModalBackdrop").classList.remove("open");
+        });
+
+        document.getElementById("ioConfirmBtn").addEventListener("click", () => {
+          const textarea = document.getElementById("ioTextarea");
+          if (ioMode === "export") {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(textarea.value).then(() => showToast("JSON copied to clipboard!"));
+            } else {
+              textarea.select();
+              showToast("Select and copy the JSON text.");
+            }
+            return;
+          }
+          try {
+            const parsed = JSON.parse(textarea.value);
+            if (!parsed || typeof parsed !== "object") throw new Error("Invalid JSON");
+            state = {
+              completed: typeof parsed.completed === "object" && parsed.completed ? parsed.completed : {},
+              bondGp: Math.max(0, Number(parsed.bondGp) || 0),
+              expanded: typeof parsed.expanded === "object" && parsed.expanded ? parsed.expanded : {}
+            };
+            saveState();
+            renderSidebarMetrics();
+            renderChecklist();
+            document.getElementById("ioModalBackdrop").classList.remove("open");
+            showToast("Imported save state successfully!");
+          } catch (err) {
+            showToast("Invalid JSON format. Nothing was changed.");
+          }
+        });
+
+        // Drawer
+        const drawerBackdrop = document.getElementById("drawerBackdrop");
+        document.getElementById("openDebateBtn").addEventListener("click", () => {
+          renderDrawerBody();
+          drawerBackdrop.classList.add("open");
+        });
+        document.getElementById("closeDrawerBtn").addEventListener("click", () => {
+          drawerBackdrop.classList.remove("open");
+        });
+        drawerBackdrop.addEventListener("click", (e) => {
+          if (e.target === drawerBackdrop) drawerBackdrop.classList.remove("open");
+        });
+        document.getElementById("drawerTabs").addEventListener("click", (e) => {
+          const btn = e.target.closest(".pill-btn");
+          if (!btn) return;
+          activeDrawerTab = btn.dataset.tab;
+          document.querySelectorAll("#drawerTabs .pill-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderDrawerBody();
+        });
+      }
+
+      // Initial boot
+      document.getElementById("gpInput").value = state.bondGp ? String(state.bondGp) : "";
+      bindEvents();
+      renderSidebarMetrics();
+      renderDpsBanner();
+      renderChecklist();
+      updateTimerUI();
+      setInterval(tickTimers, 1000);
+    })();
+  </script>
+</body>
+</html>
