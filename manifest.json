@@ -1,0 +1,10 @@
+{
+  "name": "Ruins Scapes Helper",
+  "short_name": "Ruins Scapes",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#141210",
+  "theme_color": "#d4a84f",
+  "icons": []
+}
