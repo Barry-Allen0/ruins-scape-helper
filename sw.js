@@ -1,5 +1,5 @@
-const CACHE_NAME = "ruins-scapes-v1";
-const ASSETS = ["./", "./index.html", "./manifest.json"];
+const CACHE_NAME = "ruins-scapes-v3";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./192.png", "./512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
